@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chuyển Đổi Địa Chỉ Hành Chính Việt Nam (Cũ -> Mới)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-logo">🇻🇳</div>
+        <div class="brand-text">
+          <h1>VN Address Converter</h1>
+          <p>Chuyển đổi địa chỉ hành chính Việt Nam từ Cũ sang Mới sau sáp nhập</p>
+        </div>
+      </div>
+      <div class="header-badges">
+        <span class="badge badge-offline">⚡ 100% Offline</span>
+        <span class="badge badge-version">v0.4.1</span>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs">
+      <button class="tab-btn active" data-tab="tab-excel">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+        Chuyển đổi theo File Excel
+      </button>
+      <button class="tab-btn" data-tab="tab-single">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        Tra cứu Địa chỉ Đơn
+      </button>
+    </nav>
+
+    <!-- Tab 1: Excel Batch Conversion -->
+    <main id="tab-excel" class="tab-content active">
+      <!-- Top Action Banner -->
+      <div class="card action-banner">
+        <div class="banner-info">
+          <h3> Hướng dẫn chuyển đổi hàng loạt bằng Excel</h3>
+          <p>Tải lên tệp `.xlsx` hoặc `.xls` chứa danh sách địa chỉ. Bạn có thể sử dụng file mẫu chuẩn của hệ thống để thử nghiệm.</p>
+        </div>
+        <a href="/api/sample-excel" class="btn btn-secondary" download="mau_input_dia_chi.xlsx">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          Tải tệp Excel mẫu (.xlsx)
+        </a>
+      </div>
+
+      <!-- Dropzone Card -->
+      <div class="card dropzone-card">
+        <div id="dropzone" class="dropzone">
+          <input type="file" id="excel-file-input" accept=".xlsx, .xls" class="file-input">
+          <div class="dropzone-icon">📁</div>
+          <h4>Kéo & Thả file Excel vào đây hoặc <span class="browse-link">Chọn tệp từ máy tính</span></h4>
+          <p class="dropzone-hint">Hỗ trợ định dạng .xlsx, .xls (Tối đa 10,000 dòng)</p>
+        </div>
+
+        <!-- Selected File Configuration (Hidden by default) -->
+        <div id="file-config" class="file-config hidden">
+          <div class="file-info-header">
+            <div class="file-details">
+              <span class="file-icon">📄</span>
+              <div>
+                <h4 id="file-name-display">filename.xlsx</h4>
+                <p id="file-size-rows">0 KB • 0 dòng dữ liệu</p>
+              </div>
+            </div>
+            <button id="btn-change-file" class="btn btn-sm btn-ghost">Đổi tệp khác</button>
+          </div>
+
+          <div class="config-grid">
+            <div class="form-group">
+              <label for="select-sheet">Chọn Sheet dữ liệu:</label>
+              <select id="select-sheet" class="form-control"></select>
+            </div>
+            <div class="form-group">
+              <label for="select-column">Chọn cột chứa Địa chỉ:</label>
+              <select id="select-column" class="form-control"></select>
+            </div>
+            <div class="form-group">
+              <label for="select-multiple">Xử lý khi có nhiều kết quả (Ambiguous):</label>
+              <select id="select-multiple" class="form-control">
+                <option value="first">Lấy kết quả đầu tiên có điểm cao nhất (first)</option>
+                <option value="all">Giữ nguyên danh sách các kết quả (all)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="action-footer">
+            <button id="btn-process-excel" class="btn btn-primary btn-lg">
+              🚀 Bắt đầu chuyển đổi dữ liệu
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Processing Progress & Status Dashboard (Hidden by default) -->
+      <div id="results-section" class="results-section hidden">
+        <!-- Stats Dashboard -->
+        <div class="stats-grid">
+          <div class="stat-card stat-total">
+            <div class="stat-value" id="stat-total">0</div>
+            <div class="stat-label">Tổng số dòng</div>
+          </div>
+          <div class="stat-card stat-matched">
+            <div class="stat-value" id="stat-matched">0</div>
+            <div class="stat-label">Khớp hoàn toàn</div>
+          </div>
+          <div class="stat-card stat-ambiguous">
+            <div class="stat-value" id="stat-ambiguous">0</div>
+            <div class="stat-label">Nghi vấn / Nhiều kq</div>
+          </div>
+          <div class="stat-card stat-notfound">
+            <div class="stat-value" id="stat-notfound">0</div>
+            <div class="stat-label">Không tìm thấy</div>
+          </div>
+        </div>
+
+        <!-- Preview Table Card -->
+        <div class="card preview-card">
+          <div class="table-toolbar">
+            <div class="toolbar-left">
+              <input type="text" id="table-search" placeholder="🔍 Tìm kiếm địa chỉ, kết quả..." class="form-control search-input">
+              <div class="filter-group">
+                <button class="filter-btn active" data-filter="all">Tất cả</button>
+                <button class="filter-btn" data-filter="matched">Khớp hoàn toàn</button>
+                <button class="filter-btn" data-filter="ambiguous">Nghi vấn</button>
+                <button class="filter-btn" data-filter="notfound">Không khớp</button>
+              </div>
+            </div>
+            <div class="toolbar-right">
+              <button id="btn-export-excel" class="btn btn-success">
+                📥 Tải file Excel kết quả (.xlsx)
+              </button>
+            </div>
+          </div>
+
+          <div class="table-container">
+            <table id="preview-table">
+              <thead>
+                <tr>
+                  <th style="width: 50px;">STT</th>
+                  <th>Địa chỉ đầu vào</th>
+                  <th>Số nhà / Tên đường</th>
+                  <th>Địa chỉ mới chuẩn hóa</th>
+                  <th>Tỉnh/Thành mới</th>
+                  <th>Phường/Xã mới</th>
+                  <th style="width: 100px;">Độ tin cậy</th>
+                  <th style="width: 140px;">Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody id="table-body">
+                <!-- Rows injected dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Tab 2: Single Address Converter -->
+    <main id="tab-single" class="tab-content">
+      <div class="card">
+        <h3>⚡ Tra cứu & Chuyển đổi Địa chỉ Đơn</h3>
+        <p class="card-subtitle">Nhập chuỗi địa chỉ đầy đủ để kiểm tra khả năng tách và nhận diện địa danh hành chính mới.</p>
+        
+        <div class="single-input-group">
+          <input type="text" id="single-address-input" class="form-control input-lg" placeholder="Ví dụ: 123 Lê Lợi, Phường Đa Kao, Quận 1, TP Hồ Chí Minh" value="123 Lê Lợi, Phường Đa Kao, Quận 1, TP Hồ Chí Minh">
+          <button id="btn-convert-single" class="btn btn-primary btn-lg">Chuyển đổi ngay</button>
+        </div>
+
+        <!-- Single Result Output Card -->
+        <div id="single-result-card" class="single-result-card hidden">
+          <div class="result-header">
+            <h4>Kết quả chuyển đổi:</h4>
+            <span id="single-status-badge" class="badge-status status-matched">Khớp</span>
+          </div>
+
+          <div class="result-grid">
+            <div class="result-box highlighted">
+              <label>Địa chỉ mới chuyển đổi:</label>
+              <div class="value-text main-value" id="res-converted-text">-</div>
+            </div>
+            <div class="result-box">
+              <label>Số nhà / Tên đường (Trích xuất):</label>
+              <div class="value-text" id="res-street-address">-</div>
+            </div>
+            <div class="result-box">
+              <label>Tỉnh / Thành phố mới:</label>
+              <div class="value-text" id="res-new-province">-</div>
+            </div>
+            <div class="result-box">
+              <label>Phường / Xã mới (Mã xã):</label>
+              <div class="value-text" id="res-new-ward">-</div>
+            </div>
+            <div class="result-box">
+              <label>Độ tin cậy (Confidence):</label>
+              <div class="confidence-bar-container">
+                <div id="confidence-bar" class="confidence-bar" style="width: 0%;"></div>
+              </div>
+              <span id="confidence-text" class="confidence-text">0%</span>
+            </div>
+            <div class="result-box">
+              <label>Loại địa chỉ đầu vào:</label>
+              <div class="value-text" id="res-input-type">-</div>
+            </div>
+          </div>
+
+          <!-- Candidate List (If ambiguous) -->
+          <div id="candidates-container" class="candidates-container hidden">
+            <h5 class="candidates-title">⚠️ Địa chỉ cũ map ra nhiều phương án mới (Ambiguous Candidates):</h5>
+            <div id="candidates-list" class="candidates-list"></div>
+          </div>
+
+          <!-- Raw JSON Details Toggle -->
+          <details class="json-details">
+            <summary>Xem chi tiết JSON response</summary>
+            <pre><code id="json-viewer">{}</code></pre>
+          </details>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
